@@ -16,8 +16,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByIdAndUserId(Long id, Long userId);
     @Query("select coalesce(sum(t.amount), 0) from Transaction t where t.user.id = :userId and t.type = :type and t.transactionDate between :from and :to")
     BigDecimal sumByUserAndTypeAndPeriod(@Param("userId") Long userId, @Param("type") MovementType type, @Param("from") LocalDate from, @Param("to") LocalDate to);
-    @Query("select t.category.id, t.category.name, coalesce(sum(t.amount), 0) from Transaction t where t.user.id = :userId and t.type = :type and t.transactionDate between :from and :to group by t.category.id, t.category.name")
+    @Query("select c.id, c.name, coalesce(sum(t.amount), 0) from Transaction t left join t.category c where t.user.id = :userId and t.type = :type and t.transactionDate between :from and :to group by c.id, c.name")
     List<Object[]> expenseDistribution(@Param("userId") Long userId, @Param("type") MovementType type, @Param("from") LocalDate from, @Param("to") LocalDate to);
+    boolean existsByCategoryId(Long categoryId);
     @Query("select coalesce(sum(t.amount), 0) from Transaction t where t.user.id = :userId and t.type = com.finanz.entity.MovementType.GASTO and t.transactionDate between :from and :to and (:categoryId is null or t.category.id = :categoryId)")
     BigDecimal sumExpenses(@Param("userId") Long userId, @Param("from") LocalDate from, @Param("to") LocalDate to, @Param("categoryId") Long categoryId);
 }

@@ -44,4 +44,18 @@ class StatisticsServiceTest {
         assertThat(result.expenseTotal()).isEqualByComparingTo("875.35");
         assertThat(result.netBalance()).isEqualByComparingTo("374.75");
     }
+
+    @Test
+    void preservesUncategorizedExpensesInDistribution() {
+        when(transactions.sumByUserAndTypeAndPeriod(7L, MovementType.INGRESO, from, to)).thenReturn(BigDecimal.ZERO);
+        when(transactions.sumByUserAndTypeAndPeriod(7L, MovementType.GASTO, from, to)).thenReturn(new BigDecimal("50000.00"));
+        when(transactions.expenseDistribution(7L, MovementType.GASTO, from, to))
+            .thenReturn(List.<Object[]>of(new Object[] { null, null, new BigDecimal("50000.00") }));
+
+        var result = service.calculate(from, to);
+
+        assertThat(result.expenseDistribution()).hasSize(1);
+        assertThat(result.expenseDistribution().getFirst().categoryId()).isNull();
+        assertThat(result.expenseDistribution().getFirst().total()).isEqualByComparingTo("50000.00");
+    }
 }

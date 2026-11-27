@@ -29,7 +29,7 @@ body {
     #f3f4ed;
 }
 
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 ::selection { color: #17241b; background: #d9e879; }

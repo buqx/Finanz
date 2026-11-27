@@ -50,7 +50,9 @@ public class SavingGoalService {
         SavingGoal goal = requireOwned(id, owner.getId());
         apply(goal, request);
         BigDecimal total = contributions.sumByGoalId(id);
-        goal.setStatus(total.compareTo(goal.getTargetAmount()) >= 0 ? GoalStatus.COMPLETED : GoalStatus.ACTIVE);
+        if (goal.getStatus() != GoalStatus.CANCELLED) {
+            goal.setStatus(total.compareTo(goal.getTargetAmount()) >= 0 ? GoalStatus.COMPLETED : GoalStatus.ACTIVE);
+        }
         return response(goals.save(goal));
     }
 
@@ -70,16 +72,17 @@ public class SavingGoalService {
         GoalContribution contribution = new GoalContribution();
         contribution.setGoal(goal);
         contribution.setAmount(request.amount());
+        contribution.setNote(request.note() == null || request.note().isBlank() ? null : request.note().trim());
         GoalContribution saved = contributions.save(contribution);
         if (contributions.sumByGoalId(goalId).compareTo(goal.getTargetAmount()) >= 0) goal.setStatus(GoalStatus.COMPLETED);
-        return new ContributionResponse(saved.getId(), saved.getAmount(), saved.getContributedAt());
+        return new ContributionResponse(saved.getId(), saved.getAmount(), saved.getNote(), saved.getContributedAt());
     }
 
     @Transactional(readOnly = true)
     public List<ContributionResponse> contributions(Long goalId) {
         requireOwned(goalId, currentUser.requireUser().getId());
         return contributions.findByGoalIdOrderByContributedAtDesc(goalId).stream()
-            .map(item -> new ContributionResponse(item.getId(), item.getAmount(), item.getContributedAt())).toList();
+            .map(item -> new ContributionResponse(item.getId(), item.getAmount(), item.getNote(), item.getContributedAt())).toList();
     }
 
     private SavingGoal requireOwned(Long id, Long userId) {

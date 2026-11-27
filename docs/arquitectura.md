@@ -29,7 +29,7 @@ La aplicación usa Spring Boot 3.4, Java 21, Spring MVC, Spring Security, Jakart
 
 ## Frontend
 
-`frontend/src/main.jsx` monta React; `App.jsx` implementa la pantalla actual de acceso, indicador de salud y sesión demo; `App.css` y `index.css` definen presentación. Vite compila los assets en una etapa Node; la imagen final Nginx sirve esos assets. El frontend actual es un punto funcional de entrada y conectividad, no implementa todavía las vistas de movimientos, presupuestos, metas o reportes.
+`frontend/src/main.jsx` monta React y `App.jsx` define las rutas mediante `react-router-dom` (`/login`, `/register`, `/`, `/movimientos`, `/presupuestos`, `/metas`, `/estadisticas`, `/categorias`, `/perfil` y `/admin` para cuentas con rol `ADMIN`). El consumo de la API REST se centraliza en `frontend/src/api/client.js` con una instancia de `axios` e interceptores para adjuntar el JWT y normalizar errores. El cliente incluye sesión demo, registro, edición y filtrado de movimientos, presupuestos globales y por categoría con alertas, metas de ahorro con historial y notas de aporte, estadísticas por rango de fechas, edición de perfil (moneda predeterminada `COP` sin decimales y vista compacta) y panel administrativo. Vite compila los assets en una etapa Node; la imagen final Nginx sirve esos assets.
 
 ## Autenticación y autorización
 

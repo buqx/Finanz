@@ -1,134 +1,104 @@
 import { useEffect, useState } from 'react'
-import Dashboard from './Dashboard.jsx'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { authApi, clearStoredToken, getStoredToken, healthApi, profileApi, setStoredToken } from './api/client.js'
+import AppLayout from './components/AppLayout.jsx'
+import AuthPage from './components/AuthPage.jsx'
+import AdminPage from './pages/AdminPage.jsx'
+import BudgetsPage from './pages/BudgetsPage.jsx'
+import CategoriesPage from './pages/CategoriesPage.jsx'
+import GoalsPage from './pages/GoalsPage.jsx'
+import OverviewPage from './pages/OverviewPage.jsx'
+import ProfilePage from './pages/ProfilePage.jsx'
+import StatisticsPage from './pages/StatisticsPage.jsx'
+import TransactionsPage from './pages/TransactionsPage.jsx'
 import './App.css'
+import './Dashboard.css'
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
-
-function App() {
+export function AppRoutes() {
   const [apiStatus, setApiStatus] = useState('checking')
-  const [email, setEmail] = useState('demo@finanz.local')
-  const [password, setPassword] = useState('FinanzDemo2026!')
-  const [token, setToken] = useState(() => localStorage.getItem('finanz-token'))
+  const [token, setToken] = useState(() => getStoredToken())
   const [user, setUser] = useState(null)
-  const [sessionLoading, setSessionLoading] = useState(Boolean(token))
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    fetch(`${apiBaseUrl}/health`)
-      .then((response) => {
-        if (!response.ok) throw new Error('API unavailable')
-        return response.json()
-      })
-      .then(() => setApiStatus('online'))
-      .catch(() => setApiStatus('offline'))
+    let active = true
+    healthApi.check()
+      .then(() => { if (active) setApiStatus('online') })
+      .catch(() => { if (active) setApiStatus('offline') })
+    return () => { active = false }
   }, [])
 
   useEffect(() => {
-    if (!token) return
-
+    if (!token || user) return
     let active = true
-    fetch(`${apiBaseUrl}/profile`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(async (response) => {
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.message || 'Sesión no válida')
-        if (active) setUser(result)
+    profileApi.get()
+      .then((profile) => {
+        if (active) setUser(profile)
       })
       .catch(() => {
-        if (active) handleLogout()
+        if (active) {
+          clearStoredToken()
+          setToken(null)
+          setUser(null)
+        }
       })
-      .finally(() => {
-        if (active) setSessionLoading(false)
-      })
-
     return () => { active = false }
-  }, [token])
+  }, [token, user])
 
-  async function handleLogin(event) {
-    event.preventDefault()
-    setError('')
-    setBusy(true)
-    try {
-      const response = await fetch(`${apiBaseUrl}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.message || 'No se pudo iniciar sesión')
-      localStorage.setItem('finanz-token', result.token)
-      setSessionLoading(true)
-      setToken(result.token)
-      setUser(result.user)
-    } catch (loginError) {
-      setError(loginError.message || 'No se pudo conectar con FinanZ API')
-    } finally {
-      setBusy(false)
-    }
+  function handleAuthenticated(payload) {
+    setStoredToken(payload.token)
+    setToken(payload.token)
+    setUser(payload.user)
   }
 
   function handleLogout() {
-    localStorage.removeItem('finanz-token')
+    authApi.logout()
+    clearStoredToken()
     setToken(null)
     setUser(null)
-    setSessionLoading(false)
+  }
+
+  if (!token) {
+    return (
+      <Routes>
+        <Route path="/login" element={<AuthPage mode="login" apiStatus={apiStatus} onAuthenticated={handleAuthenticated} />} />
+        <Route path="/register" element={<AuthPage mode="register" apiStatus={apiStatus} onAuthenticated={handleAuthenticated} />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    )
+  }
+
+  if (!user) {
+    return (
+      <main className="shell">
+        <section className="workspace authenticated">
+          <section className="login-panel session-loading" role="status">Cargando tu espacio…</section>
+        </section>
+      </main>
+    )
   }
 
   return (
-    <main className="shell">
-      {!token && <header className="topbar">
-        <a className="wordmark" href="/" aria-label="FinanZ inicio"><span>F</span> finanZ</a>
-        <div className={`api-indicator ${apiStatus}`} role="status">
-          <span /> API {apiStatus === 'checking' ? 'conectando' : apiStatus === 'online' ? 'en línea' : 'sin conexión'}
-        </div>
-      </header>}
+    <Routes>
+      <Route path="/" element={<AppLayout user={user} apiStatus={apiStatus} onLogout={handleLogout} />}>
+        <Route index element={<OverviewPage user={user} />} />
+        <Route path="movimientos" element={<TransactionsPage user={user} />} />
+        <Route path="presupuestos" element={<BudgetsPage user={user} />} />
+        <Route path="metas" element={<GoalsPage user={user} />} />
+        <Route path="estadisticas" element={<StatisticsPage user={user} />} />
+        <Route path="categorias" element={<CategoriesPage />} />
+        <Route path="perfil" element={<ProfilePage user={user} onUserUpdated={setUser} />} />
+        <Route path="admin" element={<AdminPage user={user} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
 
-      <section className={`workspace ${token ? 'authenticated' : ''}`}>
-        {!token && <div className="intro">
-          <p className="eyebrow">TU DINERO, CON DIRECCIÓN</p>
-          <h1>Pequeños pasos.<br /><em>Más libertad.</em></h1>
-          <p className="intro-copy">Un espacio claro para entender tus gastos, cuidar tus metas y tomar decisiones con calma.</p>
-          <div className="orbit" aria-hidden="true">
-            <div className="orbit-ring ring-one" />
-            <div className="orbit-ring ring-two" />
-            <div className="orbit-core"><span>$</span></div>
-            <i className="orbit-dot dot-one" /><i className="orbit-dot dot-two" /><i className="orbit-dot dot-three" />
-          </div>
-          <div className="stat-note"><strong>01</strong><span>Un plan sencillo<br />empieza aquí</span></div>
-        </div>}
-
-        {token ? (
-          sessionLoading ? <section className="login-panel session-loading" role="status">Cargando tu espacio…</section>
-            : <Dashboard token={token} user={user} onLogout={handleLogout} apiStatus={apiStatus} />
-        ) : (
-          <section className="login-panel" aria-labelledby="login-title">
-            <>
-              <div className="panel-heading">
-                <p className="eyebrow">BIENVENIDO DE VUELTA</p>
-                <h2 id="login-title">Entra a tu espacio.</h2>
-                <p className="panel-copy">Usa tu cuenta para empezar a ordenar tus finanzas.</p>
-              </div>
-              <form className="login-form" onSubmit={handleLogin}>
-                <label htmlFor="email">Correo electrónico</label>
-                <input id="email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
-                <label htmlFor="password">Contraseña</label>
-                <input id="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-                {error && <p className="form-error" role="alert">{error}</p>}
-                <button className="primary-button" type="submit" disabled={busy || apiStatus === 'offline'}>
-                  {busy ? 'Conectando…' : 'Iniciar sesión'} <span aria-hidden="true">↗</span>
-                </button>
-              </form>
-              <p className="demo-note">Demo local: <strong>demo@finanz.local</strong></p>
-            </>
-          </section>
-        )}
-      </section>
-
-      <footer className="footer">
-        <span>FinanZ <span className="footer-dot">/</span> Finanzas personales, sin complicaciones.</span>
-        <span className="build-tag">PERSONAL FINANCE <span>•</span> 2026</span>
-      </footer>
-    </main>
+function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   )
 }
 

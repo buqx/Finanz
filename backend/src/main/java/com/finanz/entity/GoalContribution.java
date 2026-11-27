@@ -23,6 +23,9 @@ public class GoalContribution {
     @NotNull @DecimalMin(value = "0.01") @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
+    @Column(length = 200)
+    private String note;
+
     @Column(name = "contributed_at", nullable = false, updatable = false)
     private Instant contributedAt = Instant.now();
 

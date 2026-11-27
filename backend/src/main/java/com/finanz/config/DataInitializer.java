@@ -6,7 +6,6 @@ import com.finanz.entity.User;
 import com.finanz.entity.UserRole;
 import com.finanz.repository.CategoryRepository;
 import com.finanz.repository.UserRepository;
-import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;

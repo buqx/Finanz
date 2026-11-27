@@ -63,6 +63,7 @@ erDiagram
     GOAL_CONTRIBUTION {
         BIGINT id PK
         DECIMAL_19_2 amount
+        VARCHAR_200 note "nullable"
         TIMESTAMP contributed_at
         BIGINT goal_id FK
     }

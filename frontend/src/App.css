@@ -41,10 +41,13 @@ h1 em { color: var(--leaf); font-weight: 400; }
 .stat-note { position: absolute; bottom: 20px; left: 4px; display: flex; gap: 13px; align-items: center; color: var(--muted); font-size: 11px; line-height: 1.55; }
 .stat-note strong { color: var(--leaf); font-family: 'DM Serif Display', Georgia, serif; font-size: 29px; font-weight: 400; }
 
-.login-panel { padding: 43px 40px 36px; border: 1px solid rgba(32, 40, 32, .08); border-radius: 8px; background: var(--paper); box-shadow: 0 22px 55px rgba(45, 59, 39, .07); animation: rise-in .7s .12s ease both; }
-.panel-heading .eyebrow, .signed-in .eyebrow { margin-bottom: 11px; }
+.login-panel { padding: 36px 40px 36px; border: 1px solid rgba(32, 40, 32, .08); border-radius: 8px; background: var(--paper); box-shadow: 0 22px 55px rgba(45, 59, 39, .07); animation: rise-in .7s .12s ease both; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 24px; padding: 4px; border-radius: 5px; background: #edf0e6; }
+.auth-tab { min-height: 36px; display: grid; place-items: center; border-radius: 4px; color: var(--muted); font-size: 11px; font-weight: 700; transition: background .18s, color .18s; }
+.auth-tab.active { color: var(--leaf); background: #fffefa; box-shadow: 0 2px 6px rgba(32, 40, 32, .06); }
+.panel-heading .eyebrow { margin-bottom: 11px; }
 h2 { margin-bottom: 11px; font-family: 'DM Serif Display', Georgia, serif; font-size: 29px; line-height: 1.2; font-weight: 400; }
-.panel-copy { margin-bottom: 27px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.panel-copy { margin-bottom: 24px; color: var(--muted); font-size: 13px; line-height: 1.65; }
 .login-form { display: flex; flex-direction: column; }
 .login-form label { margin: 0 0 7px; color: #4e574d; font-size: 11px; font-weight: 700; }
 .login-form input { width: 100%; height: 46px; margin-bottom: 19px; padding: 0 13px; border: 1px solid #dfe3d8; border-radius: 4px; outline: 0; color: var(--ink); background: white; font-size: 13px; transition: border-color .2s, box-shadow .2s; }
@@ -56,9 +59,6 @@ h2 { margin-bottom: 11px; font-family: 'DM Serif Display', Georgia, serif; font-
 .demo-note { margin: 22px 0 0; color: #92988d; font-size: 10px; }
 .demo-note strong { color: #657160; font-weight: 600; }
 .form-error { margin: -5px 0 14px; color: #a53d2f; font-size: 12px; line-height: 1.5; }
-.signed-in { min-height: 262px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
-.success-mark { width: 42px; height: 42px; margin-bottom: 25px; display: grid; place-items: center; border-radius: 50%; color: var(--leaf); background: #e8efd9; font-size: 19px; }
-.signed-in .primary-button { margin-top: 8px; }
 .footer { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); color: #858c81; font-size: 10px; }
 .footer-dot { padding: 0 7px; color: #aab198; }
 .build-tag { font-size: 9px; font-weight: 700; letter-spacing: 1px; }
