@@ -1,0 +1,224 @@
+### Variables
+# Usa el mismo origen que el frontend y atraviesa el proxy Nginx hacia el backend.
+@baseUrl = http://localhost:5173/api
+@demoEmail = demo@finanz.local
+@demoPassword = FinanzDemo2026!
+@secondEmail = isolation-{{$guid}}@example.test
+@secondPassword = IsolationTest2026!
+@periodYear = 2026
+@periodMonth = 11
+@periodDate = 2026-11-26
+@periodFrom = 2026-11-01
+@periodTo = 2026-11-30
+
+### 00 - Salud pública
+GET {{baseUrl}}/health
+
+### 01 - Login usuario demo
+# @name demoLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{demoEmail}}",
+  "password": "{{demoPassword}}"
+}
+
+### 02 - Registro de una segunda cuenta para las pruebas de aislamiento
+# @name registerSecond
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Cuenta de aislamiento",
+  "email": "{{secondEmail}}",
+  "password": "{{secondPassword}}"
+}
+
+### 03 - Validación: registro con correo inválido (espera 400)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Registro inválido",
+  "email": "esto-no-es-un-correo",
+  "password": "short"
+}
+
+### 04 - Perfil del usuario demo
+GET {{baseUrl}}/profile
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 05 - Listar categorías disponibles
+# @name listCategories
+GET {{baseUrl}}/categories?type=GASTO
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 06 - Crear categoría personal
+# @name createCategory
+POST {{baseUrl}}/categories
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Pruebas API {{$guid}}",
+  "type": "GASTO"
+}
+
+### 07 - Crear movimiento de gasto categorizado
+# @name createExpense
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "amount": 90.00,
+  "type": "GASTO",
+  "transactionDate": "{{periodDate}}",
+  "description": "Gasto de prueba para activar la alerta",
+  "categoryId": {{createCategory.response.body.$.id}}
+}
+
+### 08 - Validación: monto cero no permitido (espera 400)
+POST {{baseUrl}}/transactions
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "amount": 0,
+  "type": "GASTO",
+  "transactionDate": "{{periodDate}}",
+  "description": "Este movimiento debe rechazarse"
+}
+
+### 09 - Listar movimientos con filtros de periodo, tipo y categoría
+GET {{baseUrl}}/transactions?from={{periodFrom}}&to={{periodTo}}&type=GASTO&categoryId={{createCategory.response.body.$.id}}
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 10 - Crear presupuesto global mensual (ejecutar una vez por periodo; espera gasto de 90 sobre límite 100)
+# @name createBudget
+POST {{baseUrl}}/budgets
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "year": {{periodYear}},
+  "month": {{periodMonth}},
+  "amountLimit": 100.00,
+  "alertThreshold": 80,
+  "categoryId": null
+}
+
+### 11 - Consultar presupuestos del periodo
+GET {{baseUrl}}/budgets?year={{periodYear}}&month={{periodMonth}}
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 12 - Consultar alertas del periodo (espera alerta al alcanzar 80 por ciento)
+GET {{baseUrl}}/alerts?year={{periodYear}}&month={{periodMonth}}
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 13 - Crear meta de ahorro
+# @name createGoal
+POST {{baseUrl}}/goals
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Ahorro de prueba API",
+  "targetAmount": 100.00,
+  "deadline": "2027-12-31"
+}
+
+### 14 - Registrar aporte a la meta
+# @name createContribution
+POST {{baseUrl}}/goals/{{createGoal.response.body.$.id}}/contributions
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "amount": 25.00
+}
+
+### 15 - Consultar metas y avance
+GET {{baseUrl}}/goals
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 16 - Consultar aportes de la meta
+GET {{baseUrl}}/goals/{{createGoal.response.body.$.id}}/contributions
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 17 - Estadísticas del periodo
+GET {{baseUrl}}/statistics?from={{periodFrom}}&to={{periodTo}}
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 18 - Aislamiento: segunda cuenta no puede editar movimiento ajeno (espera 404)
+PUT {{baseUrl}}/transactions/{{createExpense.response.body.$.id}}
+Authorization: Bearer {{registerSecond.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "amount": 1.00,
+  "type": "GASTO",
+  "transactionDate": "{{periodDate}}",
+  "description": "Intento de editar movimiento ajeno"
+}
+
+### 19 - Aislamiento: segunda cuenta no puede editar presupuesto ajeno (espera 404)
+PUT {{baseUrl}}/budgets/{{createBudget.response.body.$.id}}
+Authorization: Bearer {{registerSecond.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "year": {{periodYear}},
+  "month": {{periodMonth}},
+  "amountLimit": 1.00,
+  "alertThreshold": 80,
+  "categoryId": null
+}
+
+### 20 - Aislamiento: segunda cuenta no puede ver aportes de meta ajena (espera 404)
+GET {{baseUrl}}/goals/{{createGoal.response.body.$.id}}/contributions
+Authorization: Bearer {{registerSecond.response.body.$.token}}
+
+### 21 - Aislamiento: segunda cuenta no puede registrar aportes a meta ajena (espera 404)
+POST {{baseUrl}}/goals/{{createGoal.response.body.$.id}}/contributions
+Authorization: Bearer {{registerSecond.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "amount": 5.00
+}
+
+### 22 - Opcional: login admin (configurar ADMIN_EMAIL/ADMIN_PASSWORD y reiniciar backend)
+# @name adminLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@finanz.local",
+  "password": "FinanzAdmin2026!"
+}
+
+### 23 - Opcional: métricas agregadas admin (requiere admin sembrado)
+GET {{baseUrl}}/admin/metrics
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### 24 - Limpieza: eliminar movimiento de prueba propio
+DELETE {{baseUrl}}/transactions/{{createExpense.response.body.$.id}}
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 25 - Limpieza: eliminar presupuesto de prueba propio
+DELETE {{baseUrl}}/budgets/{{createBudget.response.body.$.id}}
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 26 - Limpieza: eliminar meta de prueba y sus aportes
+DELETE {{baseUrl}}/goals/{{createGoal.response.body.$.id}}
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 27 - Limpieza: eliminar categoría personal de prueba
+DELETE {{baseUrl}}/categories/{{createCategory.response.body.$.id}}
+Authorization: Bearer {{demoLogin.response.body.$.token}}
+
+### 28 - Logout stateless (el cliente debe descartar el token)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{demoLogin.response.body.$.token}}

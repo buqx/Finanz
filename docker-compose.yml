@@ -1,0 +1,72 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-finanz}
+      POSTGRES_USER: ${POSTGRES_USER:-finanz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finanz}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - finanz-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - finanz-internal
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-finanz}
+      DB_USERNAME: ${POSTGRES_USER:-finanz}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-finanz}
+      DB_DRIVER: org.postgresql.Driver
+      DDL_AUTO: ${DDL_AUTO:-update}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-key-change-before-deploying-please-32chars-minimum}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:5173}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DEMO_USER_ENABLED: ${DEMO_USER_ENABLED:-true}
+      DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-demo@finanz.local}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-FinanzDemo2026!}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - finanz-internal
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    networks:
+      - finanz-internal
+
+volumes:
+  finanz-postgres:
+
+networks:
+  finanz-internal:
+    driver: bridge

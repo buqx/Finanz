@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:finanz;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  flyway:
+    enabled: false
+app:
+  jwt:
+    secret: test-secret-key-that-is-at-least-thirty-two-characters
+    expiration-ms: 3600000
+  cors:
+    allowed-origin: http://localhost:5173
+  demo:
+    enabled: true
+    email: demo@finanz.local
+    password: FinanzDemo2026!
